@@ -1,7 +1,12 @@
 ---
 title: "Did Remote Work Revive Small French Municipalities? Population and Housing Market Dynamics after the Pandemic"
 author: "Burcu Bölgen & Laura Moldovanu"
-format: html
+format:
+  html:
+    df-print: kable
+execute:
+  message: false
+  warning: false
 editor: visual
 ---
 
@@ -57,7 +62,7 @@ INSEE (Institut national de la statistique et des études économiques) is the F
 
 - Historical data series of municipal populations lets us measure population growth in French communes before and after COVID-19. Since the census has been conducted as a rolling survey in recent years, figures for consecutive years are not independent, so comparisons should use years several years apart.
 
-- “Activité des résidents” describes the occupation sector and the activity of residents in each commune before COVID-19 pandemic. We use it to measure the share of teleworkable occupations, which is one of the indicators of a commune’s suitability for remote work.
+- “Emploi – population active en 2017” describes the socio-professional categories and the number of employed residents aged 15–64 in each commune, based on the 2017 INSEE census. We use it to measure the share of teleworkable occupations, which is one of the indicators of a commune’s suitability for remote work.
 
 ARCEP is the French regulatory authority in charge of regulating telecommunications, postal services and print media distribution in France. It provides the dataset on fixed broadband deployment, which gives the number of premises connectable to fibre in each commune at the end of 2019. The quality of digital infrastructure is used as our second indicator of remote work suitability. For our third indicator of remote work suitability, we use the list of train stations, provided by SNCF. The quality of the transport infrastructure is identified through communes with rail road access.
 
@@ -281,14 +286,15 @@ table(cog_clean$DEP) |>
 ### Municipality codes
 
 ```{r}
-cog <- read_csv("data/cog_table_passage_2026.csv", col_types = cols(.default = "c")) |>
+cog_passage <- read_csv(here("data", "cog_table_passage_2026.csv"),
+                        col_types = cols(.default = "c")) |>
   filter(NIVGEO == "COM")
 
-cog_map <- cog |>
+cog_map <- cog_passage |>
   select(starts_with("CODGEO_")) |>
   pivot_longer(-CODGEO_2026, names_to = "year", values_to = "old_code",
                names_prefix = "CODGEO_") |>
-  bind_rows(cog |> transmute(CODGEO_2026, year = "2026", old_code = CODGEO_2026)) |>
+  bind_rows(cog_passage |> transmute(CODGEO_2026, year = "2026", old_code = CODGEO_2026)) |>
   filter(!is.na(old_code)) |>
   arrange(desc(year)) |>
   distinct(old_code, .keep_all = TRUE) |>
@@ -296,6 +302,8 @@ cog_map <- cog |>
 
 nrow(cog_map)
 n_distinct(cog_map$code_2026)
+n_old_codes <- nrow(cog_map)
+n_communes_2026 <- n_distinct(cog_map$code_2026)
 ```
 
 
@@ -342,7 +350,7 @@ commune |> filter(is.na(PMUN2017))
 ### Census 2017
 
 ```{r}
-rp2017 <- read_csv("data/rp2017_emploi_commune.csv", col_types = cols(.default = "c")) |>
+rp2017 <- read_csv(here("data", "rp2017_emploi_commune.csv"), col_types = cols(.default = "c")) |>
   mutate(across(starts_with("C17"), as.numeric))
 
 telework_2017 <- rp2017 |>
@@ -355,6 +363,8 @@ telework_2017 <- rp2017 |>
 
 rp2017 |> anti_join(cog_map, by = c("CODGEO" = "old_code")) |> nrow()
 summary(telework_2017$telework_index)
+n_census_unmatched <- rp2017 |> anti_join(cog_map, by = c("CODGEO" = "old_code")) |> nrow()
+n_census_na <- sum(is.na(telework_2017$telework_index))
 ```
 
 
@@ -412,7 +422,7 @@ sum(is.na(gares_unique$code_commune))
 ### ARCEP fibre
 
 ```{r}
-fibre <- read_csv("data/arcep_fibre_communes.csv", col_types = cols(.default = "c"))
+fibre <- read_csv(here("data", "arcep_fibre_communes.csv"), col_types = cols(.default = "c"))
 
 fibre_2019 <- fibre |>
   transmute(code = `Code commune`,
@@ -427,12 +437,13 @@ fibre_2019 <- fibre |>
 
 fibre |> anti_join(cog_map, by = c("Code commune" = "old_code")) |> nrow()
 summary(fibre_2019$fibre_share_2019)
+n_fibre_unmatched <- fibre |> anti_join(cog_map, by = c("Code commune" = "old_code")) |> nrow()
 ```
 
 ### SIRENE
 
 ```{r}
-sirene <- read_csv("data/sirene_creations_by_municipality_year.csv",
+sirene <- read_csv(here("data", "sirene_creations_by_municipality_year.csv"),
                    col_types = cols(codeCommuneEtablissement = "c",
                                     year = "i", n_creations = "i"))
 
@@ -459,6 +470,7 @@ sirene |>
   summarise(creations = sum(n_creations)) |>
   arrange(desc(creations)) |>
   head(10)
+n_sirene_lost <- sirene |> anti_join(sirene_map, by = c("codeCommuneEtablissement" = "old_code")) |> summarise(total = sum(n_creations)) |> pull(total)
 ```
 
 
@@ -524,21 +536,21 @@ dvf_growth |>
 
 ### Summary of the cleaning and matching
 
-All sources are linked through the INSEE municipality code. Because French municipalities frequently merge, a code that existed in one year may no longer exist in another. Using the COG correspondence table, we built a list linking every municipality code that existed since 2003 (36716 codes) to its code in 2026 geography (34876 municipalities). Each source was then converted to 2026 codes and the values of merged municipalities were added together.
+All sources are linked through the INSEE municipality code. Because French municipalities frequently merge, a code that existed in one year may no longer exist in another. Using the COG correspondence table, we built a list linking every municipality code that existed since 2003 (`r n_old_codes` codes) to its code in 2026 geography (`r n_communes_2026` municipalities). Each source was then converted to 2026 codes and the values of merged municipalities were added together.
 
 From the COG file, we only kept the rows of `TYPECOM == "COM"`. This removes the municipal districts of Paris, Lyon and Marseille, and also associated and delegated communes. The analysis is restricted to metropolitan France, thus the overseas communes were also dropped.
 
 For the municipal populations, we computed growth over six-year periods, because INSEE advises comparing census results over at least five years. The table was then joined to the COG list. All communes are matched except Paris, which is split into 20 districts in the population file.
 
-For the 2017 census data, 45 codes could not be matched. These were the districts of Paris, Lyon and Marseille, which were listed separately even though the data also included the three cities as a whole. We therefore removed them. The remote-work index could not be calculated for 102 municipalities because they had no declared employed residents.
+For the 2017 census data, `r n_census_unmatched` codes could not be matched. These were the districts of Paris, Lyon and Marseille, which were listed separately even though the data also included the three cities as a whole. We therefore removed them. The remote-work index could not be calculated for `r n_census_na` municipalities because they had no declared employed residents.
 
 The train stations data file had no commune code, so we matched the stations to the COG using both the commune and department names. Names then were harmonised (accents removed, capital letters, punctuation replaced by spaces). We kept only stations open to passengers. 26 stations could not be matched and were left out. The remaining stations were counted by commune, which gives the number of stations and an indicator of whether the commune has at least one station.
 
-For ARCEP fiber data, only 4 codes could not be matched. AT the end of 2019, more than half of the municipalities had no premises connected to fiber. This means that the fiber shared is often zero. For this reason, we could also use a simple indicator showing whether fiber was available or not.
+For ARCEP fibre data, only `r n_fibre_unmatched` codes could not be matched. At the end of 2019, more than half of the municipalities had no premises connected to fibre. This means that the fibre share is often zero. For this reason, we could also use a simple indicator showing whether fibre was available or not.
 
 For the DVF files, we stacked the three yearly files (2019, 2022, 2023), kept the commune code, year, number of sales and average price(total and per square meter), and reshaped the table to a wider format with one row per commune and one column per variable and year (e.g. `Prixm2Moyen_2019`). We computed the growth of the price per square meter from 2019 to 2022 and to 2023. To avoid extreme values caused by really few sales, only communes with at least five sales in both years are used.
 
-In the SIRENE data , establishments in Paris, Lyon and Marseille were identified by district. We assigned these districts to their respective cities to make the data consistent with the other sources. The other unmatched codes, representing around 27986new establishments, belong to overseas territories that are not included in the COG municipality list. These territories were excluded from the study. Finally, we removed 2026, because the data for this year is incomplete.
+In the SIRENE data , establishments in Paris, Lyon and Marseille were identified by district. We assigned these districts to their respective cities to make the data consistent with the other sources. The other unmatched codes, representing `r n_sirene_lost` new establishments, belong to overseas territories that are not included in the COG municipality list. These territories were excluded from the study. Finally, we removed 2026, because the data for this year is incomplete.
 
 ## Main variables
 
