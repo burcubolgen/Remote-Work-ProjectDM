@@ -320,8 +320,14 @@ pop <- read_csv(here("data", "derived", "population_historique.csv"),
 
 pop_clean <- pop |>
   filter(!is.na(CODGEO)) |>
-  select(CODGEO, LIBGEO, PMUN2011, PMUN2017, PMUN2023) |>
+  select(CODGEO, PMUN2011, PMUN2017, PMUN2023) |>
   rename(code_commune = CODGEO) |>
+  mutate(code_commune = if_else(startsWith(code_commune, "751"), "75056", code_commune)) |>
+  group_by(code_commune) |>
+  summarise(PMUN2011 = sum(PMUN2011),
+            PMUN2017 = sum(PMUN2017),
+            PMUN2023 = sum(PMUN2023),
+            .groups = "drop") |>
   mutate(growth_11_17 = (PMUN2017 - PMUN2011) / PMUN2011 * 100,
          growth_17_23 = (PMUN2023 - PMUN2017) / PMUN2017 * 100)
 
@@ -334,11 +340,21 @@ sum(is.na(pop_clean$PMUN2017))
 
 anti_join(pop_clean, cog_clean, by = "code_commune") |> nrow()
 anti_join(cog_clean, pop_clean, by = "code_commune") |> nrow()
+pop_unmatched <- anti_join(pop_clean, cog_clean, by = "code_commune")
+n_pop_paris <- sum(startsWith(pop$CODGEO, "751"), na.rm = TRUE)
+pop_unmatched <- anti_join(pop_clean, cog_clean, by = "code_commune")
+n_pop_unmatched <- nrow(pop_unmatched)
+n_pop_overseas <- pop_unmatched |> filter(startsWith(code_commune, "97")) |> nrow()
+n_cog_without_pop <- anti_join(cog_clean, pop_clean, by = "code_commune") |> nrow()
+n_pop_paris
+n_pop_unmatched
+n_pop_overseas
+n_cog_without_pop
 ```
 
 ```{r}
 commune <- cog_clean |>
-  left_join(pop_clean |> select(-LIBGEO), by = "code_commune")
+    left_join(pop_clean, by = "code_commune")
 
 nrow(commune)                         
 sum(is.na(commune$PMUN2017))          
@@ -416,6 +432,7 @@ commune_full <- commune |>
 ```{r}
 nrow(gares_unique)                        
 sum(is.na(gares_unique$code_commune))
+n_stations_unmatched <- sum(is.na(gares_unique$code_commune))
 ```
 
 
@@ -566,7 +583,7 @@ For the municipal populations, we computed growth over six-year periods, because
 
 For the 2017 census data, `r n_census_unmatched` codes could not be matched. These were the districts of Paris, Lyon and Marseille, which were listed separately even though the data also included the three cities as a whole. We therefore removed them. The remote-work index could not be calculated for `r n_census_na` municipalities because they had no declared employed residents.
 
-The train stations data file had no commune code, so we matched the stations to the COG using both the commune and department names. Names then were harmonised (accents removed, capital letters, punctuation replaced by spaces). We kept only stations open to passengers. 26 stations could not be matched and were left out. The remaining stations were counted by commune, which gives the number of stations and an indicator of whether the commune has at least one station.
+The train stations data file had no commune code, so we matched the stations to the COG using both the commune and department names. Names then were harmonised (accents removed, capital letters, punctuation replaced by spaces). We kept only stations open to passengers. `r n_stations_unmatched` could not be matched and were left out. The remaining stations were counted by commune, which gives the number of stations and an indicator of whether the commune has at least one station.
 
 For ARCEP fibre data, only `r n_fibre_unmatched` codes could not be matched. At the end of 2019, more than half of the municipalities had no premises connected to fibre. This means that the fibre share is often zero. For this reason, we could also use a simple indicator showing whether fibre was available or not.
 
