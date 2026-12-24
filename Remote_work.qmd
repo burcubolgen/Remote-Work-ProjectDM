@@ -83,7 +83,7 @@ library(here)
 #### Official Geographic Code (COG)
 
 ```{r}
-path_cog <- here("data", "cog_2026.csv")
+path_cog <- here("data", "raw", "cog_2026.csv")
 cog <- read_csv(path_cog, show_col_types = FALSE)
 
 tibble(
@@ -97,7 +97,7 @@ tibble(
 ```
 
 ```{r}
-path_dep <- here("data", "departement_2026.csv")
+path_dep <- here("data", "raw", "departement_2026.csv")
 dep <- read_csv(path_dep, col_types = cols(.default = col_character()),
                 show_col_types = FALSE)
 
@@ -114,7 +114,7 @@ tibble(
 
 ```{r}
 #| message: false
-path_cog <- here("data", "cog_table_passage_2026.csv")
+path_cog <- here("data", "derived", "cog_table_passage_2026.csv")
 cog_raw <- read_csv(path_cog, show_col_types = FALSE)
 
 tibble(
@@ -130,8 +130,8 @@ tibble(
 
 ```{r}
 #| message: false
-path_pop <- here("data", "population_historique.csv")
-pop <- read_csv2(path_pop, skip = 5, show_col_types = FALSE)
+path_pop <- here("data", "derived", "population_historique.csv")
+pop <- read_csv(path_pop, show_col_types = FALSE)
 
 tibble(
   Information = c("File name", "Number of rows", "Number of columns"),
@@ -146,7 +146,7 @@ tibble(
 
 ```{r}
 #| message: false
-path_fibre <- here("data", "arcep_fibre_communes.csv")
+path_fibre <- here("data", "derived", "arcep_fibre_communes.csv")
 fibre_raw <- read_csv(path_fibre, show_col_types = FALSE)
 
 tibble(
@@ -162,7 +162,7 @@ tibble(
 
 ```{r}
 #| message: false
-path_gares <- here("data", "gares.csv")
+path_gares <- here("data", "raw", "gares.csv")
 gares <- read_delim(path_gares, show_col_types = FALSE)
 
 tibble(
@@ -178,7 +178,7 @@ tibble(
 
 ```{r}
 #| message: false
-path_rp <- here("data", "rp2017_emploi_commune.csv")
+path_rp <- here("data", "derived", "rp2017_emploi_commune.csv")
 rp_raw <- read_csv(path_rp, show_col_types = FALSE)
 
 tibble(
@@ -194,7 +194,7 @@ tibble(
 
 ```{r}
 #| message: false
-path_dvf2019 <- here("data", "dvf2019.csv")
+path_dvf2019 <- here("data", "raw", "dvf2019.csv")
 dvf2019 <- read_csv(path_dvf2019, show_col_types = FALSE)
 
 tibble(
@@ -208,7 +208,7 @@ tibble(
 
 ```{r}
 #| message: false
-path_dvf2022 <- here("data", "dvf2022.csv")
+path_dvf2022 <- here("data", "raw", "dvf2022.csv")
 dvf2022 <- read_csv(path_dvf2022, show_col_types = FALSE)
 
 tibble(
@@ -222,7 +222,7 @@ tibble(
 
 ```{r}
 #| message: false
-path_dvf2023 <- here("data", "dvf2023.csv")
+path_dvf2023 <- here("data", "raw", "dvf2023.csv")
 dvf2023 <- read_csv(path_dvf2023, show_col_types = FALSE)
 
 tibble(
@@ -238,7 +238,7 @@ tibble(
 
 ```{r}
 #| message: false
-path_sirene <- here("data", "sirene_creations_by_municipality_year.csv")
+path_sirene <- here("data", "derived", "sirene_creations_by_municipality_year.csv")
 sirene_raw <- read_csv(path_sirene, show_col_types = FALSE)
 
 tibble(
@@ -266,7 +266,7 @@ library(tidyr)
 ### Official Geographical Code (COG)
 
 ```{r}
-cog1 <- read_csv(here("data", "cog_2026.csv"),
+cog1 <- read_csv(here("data", "raw", "cog_2026.csv"),
                 col_types = cols(.default = col_character()),
                 show_col_types = FALSE)
 
@@ -286,7 +286,7 @@ table(cog_clean$DEP) |>
 ### Municipality codes
 
 ```{r}
-cog_passage <- read_csv(here("data", "cog_table_passage_2026.csv"),
+cog_passage <- read_csv(here("data", "derived", "cog_table_passage_2026.csv"),
                         col_types = cols(.default = "c")) |>
   filter(NIVGEO == "COM")
 
@@ -310,7 +310,7 @@ n_communes_2026 <- n_distinct(cog_map$code_2026)
 ### Historical municipal populations
 
 ```{r}
-pop <- read_csv2(here("data", "population_historique.csv"), skip = 5,
+pop <- read_csv(here("data", "derived", "population_historique.csv"),
                  col_types = cols(.default = col_number(),
                                   CODGEO = col_character(),
                                   REG = col_character(),
@@ -350,7 +350,7 @@ commune |> filter(is.na(PMUN2017))
 ### Census 2017
 
 ```{r}
-rp2017 <- read_csv(here("data", "rp2017_emploi_commune.csv"), col_types = cols(.default = "c")) |>
+rp2017 <- read_csv(here("data", "derived", "rp2017_emploi_commune.csv"), col_types = cols(.default = "c")) |>
   mutate(across(starts_with("C17"), as.numeric))
 
 telework_2017 <- rp2017 |>
@@ -422,7 +422,7 @@ sum(is.na(gares_unique$code_commune))
 ### ARCEP fibre
 
 ```{r}
-fibre <- read_csv(here("data", "arcep_fibre_communes.csv"), col_types = cols(.default = "c"))
+fibre <- read_csv(here("data", "derived", "arcep_fibre_communes.csv"), col_types = cols(.default = "c"))
 
 fibre_2019 <- fibre |>
   transmute(code = `Code commune`,
@@ -443,7 +443,7 @@ n_fibre_unmatched <- fibre |> anti_join(cog_map, by = c("Code commune" = "old_co
 ### SIRENE
 
 ```{r}
-sirene <- read_csv(here("data", "sirene_creations_by_municipality_year.csv"),
+sirene <- read_csv(here("data", "derived", "sirene_creations_by_municipality_year.csv"),
                    col_types = cols(codeCommuneEtablissement = "c",
                                     year = "i", n_creations = "i"))
 
@@ -478,7 +478,7 @@ n_sirene_lost <- sirene |> anti_join(sirene_map, by = c("codeCommuneEtablissemen
 
 ```{r}
 read_dvf <- function(file) {
-  read_csv(here("data", file),
+  read_csv(here("data", "raw", file),
            col_types = cols(INSEE_COM = col_character()),
            show_col_types = FALSE
            )
