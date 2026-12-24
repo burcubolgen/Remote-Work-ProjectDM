@@ -479,16 +479,38 @@ n_sirene_lost <- sirene |> anti_join(sirene_map, by = c("codeCommuneEtablissemen
 ```{r}
 read_dvf <- function(file) {
   read_csv(here("data", "raw", file),
+           col_select = c(INSEE_COM, Annee, Nb_mutations, PrixMoyen, Prixm2Moyen),
            col_types = cols(INSEE_COM = col_character()),
-           show_col_types = FALSE
-           )
+           name_repair = "unique_quiet",
+           show_col_types = FALSE)
 }
 
-dvf <- bind_rows(read_dvf("dvf2019.csv"),
-                 read_dvf("dvf2022.csv"),
-                 read_dvf("dvf2023.csv")) |>
-  select(INSEE_COM, Annee, Nb_mutations, PrixMoyen, Prixm2Moyen) |>
-  rename(code_commune = INSEE_COM)
+dvf_raw <- bind_rows(read_dvf("dvf2019.csv"),
+                     read_dvf("dvf2022.csv"),
+                     read_dvf("dvf2023.csv"))
+
+n_dvf_na <- sum(is.na(dvf_raw$INSEE_COM))
+
+dvf <- dvf_raw |>
+  filter(!is.na(INSEE_COM)) |>
+  inner_join(sirene_map, by = c("INSEE_COM" = "old_code")) |>
+  group_by(code_2026, Annee) |>
+  summarise(PrixMoyen = weighted.mean(PrixMoyen, Nb_mutations, na.rm = TRUE),
+            Prixm2Moyen = weighted.mean(Prixm2Moyen, Nb_mutations, na.rm = TRUE),
+            Nb_mutations = sum(Nb_mutations, na.rm = TRUE),
+            .groups = "drop") |>
+  rename(code_commune = code_2026)
+
+n_dvf_codes <- n_distinct(dvf_raw$INSEE_COM, na.rm = TRUE)
+n_dvf_unmatched <- dvf_raw |>
+  filter(!is.na(INSEE_COM)) |>
+  anti_join(sirene_map, by = c("INSEE_COM" = "old_code")) |>
+  distinct(INSEE_COM) |>
+  nrow()
+
+n_dvf_codes
+n_dvf_unmatched
+n_dvf_na
 ```
 
 ```{r}
