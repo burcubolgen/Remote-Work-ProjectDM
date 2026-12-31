@@ -593,35 +593,56 @@ In the SIRENE data, establishments in Paris, Lyon and Marseille were identified 
 
 ## Main variables
 
-- `code_2026`: the INSEE code of municipality in 2026. This code is used to connect all the date from different sources.
+**COG (`cog_2026.csv`)**
 
-- `employed_2017`: the number of people aged 15 to 64 who had a job in the municipality in 2017.
+- `COM`: The INSEE code of the municipality in 2026. It is renamed `code_commune` in the code and is used as a key to join this file with the others.
+- `LIBELLE`: The name of the municipality.
+- `DEP`: The INSEE code of the department to which the municipality belongs.
+- `REG`: The INSEE code of the region to which the municipality belongs.
 
-- `managers_interm_2017`: the number of employed people who were managers or had intermediate-level jobs in 2017. These types of jobs are more likely to allow remote work.
+**COG correspondence table (`cog_table_passage_2026.csv`)**
 
-- `telework_index`: the percentage of employed people who were managers or had intermediate-level jobs in 2017. It shows how suitable the municipality was for remote work before the pandemic.
+- `CODGEO_2003` to `CODGEO_2026`: The INSEE codes of the municipality for each year between 2003 and 2026. These variables are used to track changes in municipal codes over time.
+- `code_2026`: The INSEE code of the municipality in 2026. This code is used to connect data from different sources.
 
-- `premises_2026`: the estimated total number of premises (homes and business buildings) in the municipality, according to ARCEP.
+**Historical municipal populations (`population_historique.csv`)**
 
-- `fibre_premises_2019`: the number of premises that had access to fiber broadband at the end of 2019.
+- `PMUN2011`, `PMUN2017`, `PMUN2023`: The municipal population of the commune in the year indicated in the column name.
+- `growth_11_17`, `growth_17_23`: The population growth rates (in %) between 2011 and 2017 and between 2017 and 2023, respectively.
 
-- `fibre_share_2019`: the percentage of premises that could access fiber broadband in 2019. It shows how easy it was to work remotely from that municipality before the pandemic.
+**Census 2017 (`rp2017_emploi_commune.csv`)**
 
-- `year`: the year when we establishments were created, between 2014 and 2025.
+- `C17_ACTOCC1564`: The number of employed people aged 15 to 64 living in the municipality in 2017.
+- `C17_ACTOCC1564_CS3`: The number of employed people aged 15 to 64 belonging to the managers and higher intellectual professions category in 2017.
+- `C17_ACTOCC1564_CS4`: The number of employed people aged 15 to 64 belonging to the intermediate professions category in 2017.
+- `employed_2017`: The number of people aged 15 to 64 living in the municipality who had a job in 2017.
+- `managers_interm_2017`: The number of employed people who were managers or had intermediate-level jobs in 2017. These types of jobs are more likely to allow remote work.
+- `telework_index`: The share of employed people who were managers or had intermediate-level jobs in 2017. It shows how suitable the municipality was for remote work before the pandemic.
 
-- `n_creations`: the number of the new establishments created in the municipality each year, based on data from the SIRENE register.
+**ARCEP fibre (`arcep_fibre_communes.csv`)**
 
-- `COM`: The INSEE code of municipality in 2026. It is the key used to join this file with the others.
+- `premises_2026`: The estimated total number of premises (homes and business buildings) in the municipality, according to ARCEP.
+- `fibre_premises_2019`: The number of premises connectable to fibre broadband at the end of 2019.
+- `fibre_share_2019`: The share of premises connectable to fibre broadband at the end of 2019. It shows how easy it was to work remotely from that municipality before the pandemic.
 
-- `LIBELLE`: name of the commune
+**Train stations (`gares.csv`)**
 
-- `PMUN2019`, `PMUN2022`, `PMUN2023`: Municipal population of the commune at the census year given in the column name.
+- `VOYAGEURS`: Indicates whether the station is open to passenger traffic (O = yes, N = no). Used to keep only stations that serve passengers.
+- `COMMUNE`: The name of the municipality where the train station is located.
+- `DEPARTEMEN`: The name of the department where the train station is located.
+- `n_stations`: The number of passenger train stations in the municipality.
+- `has_station`: A logical variable indicating whether the municipality has at least one passenger train station (TRUE = yes, FALSE = no).
 
-- `FRET`: Indicates whether the station is open to passenger traffic (O = yes, N = no). Used to keep only stations that serve passengers.
+**Real estate indicators (`dvf2019.csv`, `dvf2022.csv`, `dvf2023.csv`)**
 
-- `Nb_mutations`: Number of property sales recorded in the commune during the year.
+- `Nb_mutations`: The number of property sales recorded in the commune during the year.
+- `Prixm2Moyen`: The average sale price per square metre, in euros.
+- `growth_19_22`, `growth_19_23`: The growth rates (in %) of the average property sale price per square metre between 2019 and 2022 and between 2019 and 2023, respectively.
 
-- `Prixm2Moyen`: Average sale price per square meter, in euros.
+**SIRENE (`sirene_creations_by_municipality_year.csv`)**
+
+- `year`: The year when establishments were created, between 2014 and 2025.
+- `n_creations`: The number of new establishments created in the municipality each year, based on data from the SIRENE register.
 
 ## Research question
 
