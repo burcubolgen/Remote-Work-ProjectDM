@@ -1,0 +1,61 @@
+---
+title: "Did Remote Work Revive Small French Municipalities?"
+subtitle: "Population, Housing Prices and Business Creation after the Pandemic"
+author: "Burcu Bölgen & Laura Moldovanu — Group 7"
+format:
+  html:
+    embed-resources: true
+    df-print: kable
+execute:
+  echo: false
+---
+
+GitHub repository: <https://github.com/burcubolgen/Remote-Work-ProjectDM>
+
+```{r}
+#| message: false
+#| warning: false
+library(readr)
+library(dplyr)
+library(arrow)
+library(here)
+library(knitr)
+library(ggplot2)
+
+final <- read_parquet(here("data", "derived", "final_dataset.parquet"))
+join_checks <- read_csv(here("data", "derived", "join_checks.csv"),
+                        show_col_types = FALSE)
+```
+
+## Research question
+
+## Data
+
+### Sources
+
+### Matching of the sources
+
+```{r}
+join_checks |>
+  kable(caption = "...")
+```
+
+### Final dataset
+
+### Changes since Phase 2
+
+## Data analysis
+
+### Population growth
+
+### Housing prices
+
+### Business creations
+
+## Conclusion
+
+## Appendix
+
+### Contributions
+
+### Use of AI
