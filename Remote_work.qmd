@@ -16,9 +16,9 @@ editor: visual
 
 ## Links to the data sources and reproduction of the data selection
 
-**1) The Official Geopgraphic Code (COG), INSEE**
+**1) The Official Geographic Code (COG), INSEE**
 
-<https://www.insee.fr/fr/information/8740222> ---\> The page offers several files. We downloaded the CSV files *Liste des communes* and *Liste des départements*, and renamed them as `cog_2026` and `departement_2026.csv`.
+<https://www.insee.fr/fr/information/8740222> ---\> The page offers several files. We downloaded the CSV files *Liste des communes* (`v_commune_2026.csv`) and *Liste des départements* (`v_departement_2026.csv`), renamed them `cog_2026.csv` and `departement_2026.csv`, and stored both in the `data/raw/` folder.
 
 **2) COG correspondence table, INSEE**
 
@@ -26,15 +26,15 @@ editor: visual
 
 **3) Historical municipal populations, INSEE**
 
-<https://www.insee.fr/fr/statistiques/3698339> ---\> We downloaded the XLSX file and exported the first sheet, which contains the population data, as a semicolon-separated CSV file, saved as `population_historique.csv`.
+<https://www.insee.fr/fr/statistiques/3698339> ---\> We downloaded the original Excel file `base-pop-historiques-1876-2025.xlsx` and used the `pop_1876_2025` sheet, which contains the historical population data. The conversion to a comma-separated CSV file is performed automatically by the code in `prepare_data.qmd`, producing `population_historique.csv`, which is saved in the `data/derived/` folder.
 
-**4) ARCEP fiber deployment**
+**4) ARCEP fibre deployment**
 
 <https://www.data.gouv.fr/fr/datasets/le-marche-du-haut-et-tres-haut-debit-fixe-deploiements/> ---\> We downloaded the file `2026t2-obs-hd-thd-deploiement-vf.xlsx` (second quarter of 2026) and kept only the sheet *Communes*.
 
 **5) List of train stations**
 
-<https://www.data.gouv.fr/datasets/liste-des-gares?resource_id=d22ba593-90a4-4725-977c-095d1f654d28>
+<https://www.data.gouv.fr/datasets/liste-des-gares?resource_id=d22ba593-90a4-4725-977c-095d1f654d28> ---\> We downloaded the CSV file `liste-des-gares.csv` and renamed it `gares.csv`, which is stored in the `data/raw/` folder.
 
 **6) Employment of active residents, INSEE**
 
@@ -48,27 +48,35 @@ editor: visual
 
 - <https://www.data.gouv.fr/datasets/indicateurs-immobiliers-par-commune-et-par-annee-prix-et-volumes-sur-la-periode-2014-2024?resource_id=d7881695-1cb5-44c1-900c-00c7158ab766> (2023)
 
-**8) Business' and their establishment, SIRENE**
+**8) Businesses and their establishments, SIRENE**
 
 <https://www.data.gouv.fr/fr/datasets/base-sirene-des-entreprises-et-de-leurs-etablissements-siren-siret/> ---\> Downloaded the file *Sirene : Fichier StockEtablissement – 01 novembre 2026 (format parquet)* and counted the establishments created in each municipality and year since 2014.
 
+All downloaded source files are stored in the `data/raw/` folder. The `prepare_data.qmd` file performs the initial data preparation, including file conversion, selection of relevant variables and the counting of business creations in the SIRENE dataset. The processed datasets are saved in the `data/derived/` folder. Further data cleaning and merging are performed in `Remote_work.qmd`, in the "Data cleaning" section.
+
+Two large raw data files are not included in the GitHub repository due to their file size: the SIRENE Parquet file and the complete census CSV file. Both can be downloaded from the source links provided above.
+
 ## Description of the sources
 
-All the data used in this project are open and freely downloadable without any registration. They are primarily provided from French public institutions such as INSEE, ARCEP and SNCF, and are accessible through the data.gouv.fr platform. The sources differ in time coverage and units of observation. To ensure the geographical consistency across sources, we cleaned and harmonised the data using commune codes.
+All the data used in this project are open and freely downloadable without any registration. They are primarily provided by French public institutions such as INSEE, ARCEP and SNCF, and are accessible through the data.gouv.fr platform. The sources differ in time coverage and units of observation. To ensure the geographical consistency across sources, we cleaned and harmonised the data using commune codes.
 
 INSEE (Institut national de la statistique et des études économiques) is the French national statistical institute, responsible for the production and analysis of official statistics in France. It provides four of our datasets:
 
-- The Official Geographic Code (COG) lists all of the French communes with their official codes and names as of 1 January 2026. As some communes have merged or changed code over the years of our study, we also use INSEE’s COG correspondence tables in order to harmonise all sources to one consistent geography.
+- The Official Geographic Code (COG) lists all French communes with their official codes and names as of 1 January 2026. It is published and updated annually by INSEE, taking into account administrative changes such as the creation or merger of communes. Since some communes have merged or changed their codes during the period covered by our study, we also use INSEE's correspondence tables to harmonise all sources and ensure geographical consistency. However, these tables may be less suitable for rare cases where one commune is split into several communes, which can make historical data more difficult to match.
 
 - Historical data series of municipal populations lets us measure population growth in French communes before and after COVID-19. Since the census has been conducted as a rolling survey in recent years, figures for consecutive years are not independent, so comparisons should use years several years apart.
 
-- “Emploi – population active en 2017” describes the socio-professional categories and the number of employed residents aged 15–64 in each commune, based on the 2017 INSEE census. We use it to measure the share of teleworkable occupations, which is one of the indicators of a commune’s suitability for remote work.
+- The dataset “Emploi – population active en 2017” provides information on socio-professional categories and the number of employed residents aged 15–64 in each commune, based on the INSEE census. Since the French census is conducted through a rolling survey, the 2017 results are based on surveys carried out between 2015 and 2019. We use this data to measure the share of occupations that are more suitable for remote work, which is one of the indicators of a commune's suitability for remote work before the pandemic. However, as the census is based partly on surveys, the estimates may be less accurate in very small communes, especially when the number of employed residents is low. This may explain some extreme values of our telework index, such as 0 or 1.
 
-ARCEP is the French regulatory authority in charge of regulating telecommunications, postal services and print media distribution in France. It provides the dataset on fixed broadband deployment, which gives the number of premises connectable to fibre in each commune at the end of 2019. The quality of digital infrastructure is used as our second indicator of remote work suitability. For our third indicator of remote work suitability, we use the list of train stations, provided by SNCF. The quality of the transport infrastructure is identified through communes with rail road access.
+We use fibre coverage as our second indicator of remote work suitability, after the share of occupations that are more suitable for remote work. ARCEP is the French regulatory authority responsible for regulating telecommunications, postal services and print media distribution in France. It provides data on fixed broadband deployment, based on information reported quarterly by network operators as part of its wholesale broadband observatory. The dataset gives the number of premises that could be connected to fibre broadband in each commune. For our analysis, we use the data from the end of 2019 to measure digital infrastructure before the pandemic. However, the total number of premises used as a reference is estimated for 2026, rather than 2019, which may slightly affect the calculation of the fibre coverage share, especially in communes where the number of premises has increased. Moreover, being connectable to fibre does not necessarily mean that households or businesses actually have a fibre subscription.
+
+For our third indicator of remote work suitability, we use the list of train stations provided by SNCF. The dataset identifies railway stations and indicates whether they are open to passenger traffic. We use this information to count the number of passenger stations in each commune and identify communes with at least one station. However, the dataset does not include INSEE commune codes, so we had to match stations to communes using their names, which may lead to some unmatched stations. Moreover, the presence of a train station does not necessarily indicate good transport connections, as the dataset does not provide information about train frequency or direct connections to major cities.
 
 The real estate market is captured by the dataset “Indicateurs immobiliers par commune et par année”, published by Boris Mericskay. This dataset provides aggregated residential real estate indicators for each municipality and year, including the number of property sales, the average sale price and the average price per square metre. These indicators are calculated using data from the geolocated DVF database and cover the period from 2014 to 2024. In our project, we focus on three years: 2019 as the pre-pandemic reference year, and 2022 and 2023 as the post-pandemic period. This allows us to study the evolution of housing prices at the municipal level after the COVID-19 pandemic. However, these indicators are not directly produced by a public institution but calculated by a researcher, using official DVF data. The results therefore depend on his selection criteria, which exclude certain transactions based on property type, price and surface area, and may not fully reflect the real estate market.
 
-The business creation dataset provided by SIRENE lists all of the French establishments with their creation date and their commune code. We use this data to count the establishments created in each commune over different periods to obtain a measure of local economic dynamism before and after the pandemic.
+The business creation dataset is based on the SIRENE register, maintained by INSEE and updated using information from administrative business registration procedures. It records establishments in France, including their creation dates and municipality codes. We use this data to count the establishments created in each commune over different periods and obtain a measure of local economic dynamism before and after the pandemic. However, the creation of an establishment does not necessarily imply substantial economic activity, as some establishments may have little or no actual activity. Furthermore, our dataset is a snapshot from November 2026, meaning that the data for 2026 are incomplete.
+Moreover, the number of new businesses increased significantly across France after 2020, partly due to the growing number of micro-entrepreneurs. This is important for our analysis because the increase in business creations may not be directly related to remote work, but could also reflect this general trend observed across the country.
+
 
 ## Data information tables
 
