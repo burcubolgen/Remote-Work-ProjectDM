@@ -303,7 +303,7 @@ cog_map <- cog_passage |>
   pivot_longer(-CODGEO_2026, names_to = "year", values_to = "old_code",
                names_prefix = "CODGEO_") |>
   bind_rows(cog_passage |> transmute(CODGEO_2026, year = "2026", old_code = CODGEO_2026)) |>
-  filter(!is.na(old_code)) |>
+    filter(!is.na(old_code), !is.na(CODGEO_2026)) |>
   arrange(desc(year)) |>
   distinct(old_code, .keep_all = TRUE) |>
   select(old_code, code_2026 = CODGEO_2026)

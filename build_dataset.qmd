@@ -34,7 +34,7 @@ cog_map <- cog_passage |>
   pivot_longer(-CODGEO_2026, names_to = "year", values_to = "old_code",
                names_prefix = "CODGEO_") |>
   bind_rows(cog_passage |> transmute(CODGEO_2026, year = "2026", old_code = CODGEO_2026)) |>
-  filter(!is.na(old_code)) |>
+    filter(!is.na(old_code), !is.na(CODGEO_2026)) |>
   arrange(desc(year)) |>
   distinct(old_code, .keep_all = TRUE) |>
   select(old_code, code_2026 = CODGEO_2026)
@@ -228,4 +228,34 @@ ncol(final)
 n_distinct(final$code_commune) == nrow(final)
 
 write_parquet(final, here("data", "derived", "final_dataset.parquet"))
+```
+## Join checks
+
+```{r}
+check_join <- function(source_name, data) {
+  lost_rows <- anti_join(data, cog_clean, by = "code_commune")
+  tibble(source = source_name,
+         units_in_source = nrow(data),
+         matched = nrow(semi_join(data, cog_clean, by = "code_commune")),
+         lost = nrow(lost_rows),
+                  lost_overseas = sum(startsWith(lost_rows$code_commune, "97"), na.rm = TRUE))
+}
+
+join_checks <- bind_rows(
+  check_join("Population", pop_clean),
+  check_join("Census 2017", telework_2017),
+  check_join("ARCEP fibre", fibre_2019),
+  check_join("Real estate (DVF)", dvf_wide),
+  check_join("SIRENE", sirene_periods),
+  tibble(source = "Train stations",
+         units_in_source = nrow(gares_unique),
+         matched = sum(!is.na(gares_unique$code_commune)),
+         lost = sum(is.na(gares_unique$code_commune)),
+         lost_overseas = 0)
+) |>
+  mutate(lost_other = lost - lost_overseas)
+
+join_checks
+
+write_csv(join_checks, here("data", "derived", "join_checks.csv"))
 ```
